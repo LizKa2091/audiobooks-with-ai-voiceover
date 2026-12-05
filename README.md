@@ -131,49 +131,70 @@ audiobooks-with-ai-voiceover/
 
 ## Быстрый старт (Docker)
 
-Нужны **Docker Engine** и **Docker Compose v2**. Одной командой поднимается инфраструктура, API, воркер и собранный веб-клиент.
+Если команда уже развернула клиент и сервер и включила SpeechKit, откройте выданную ссылку и загрузите PDF. Docker и ключ Yandex Cloud нужны только тому, кто разворачивает приложение.
 
-```bash
-# из корня репозитория
-cp server/.env.example server/.env   # опционально: ключи Yandex TTS
+### 1. Установите Docker и скачайте проект
 
-docker compose up -d --build
+- **Windows и macOS:** установите [Docker Desktop](https://www.docker.com/products/docker-desktop/), запустите его и дождитесь запуска Docker Engine. На Windows используйте Linux-контейнеры через WSL 2. Если Docker Desktop не запускается, сверьте версию Windows и настройки виртуализации с [инструкцией по установке для Windows](https://docs.docker.com/desktop/setup/install/windows-install/).
+- **Linux:** установите [Docker Engine](https://docs.docker.com/engine/install/) и [плагин Docker Compose](https://docs.docker.com/compose/install/linux/), либо Docker Desktop.
+- На странице проекта в GitHub нажмите **Code → Download ZIP** и распакуйте архив. Откройте PowerShell или терминал в распакованной папке, где лежит `docker-compose.yml`. Git, Python и Node.js отдельно устанавливать не требуется.
+
+Проверьте, что Docker запущен и видит Compose v2. Для этой конфигурации нужен Compose 2.24 или новее.
+
+```text
+docker info
+docker compose version
 ```
 
-| Сервис | URL | Учётные данные |
-|--------|-----|----------------|
-| **Веб-приложение** | http://localhost:5173 | — |
-| **API (Swagger)** | http://localhost:8000/docs | — |
-| **Health** | http://localhost:8000/health | — |
-| **MinIO Console** | http://localhost:9001 | `minioadmin` / `minioadmin` |
+### 2. Выберите режим озвучки
 
-Остановка:
+**Быстрая проверка без ключа.** Пропустите этот шаг. В режиме `mock` PDF обрабатывается, а плеер и подсветка работают с беззвучной дорожкой.
 
-```bash
-docker compose down
-```
+**Настоящая озвучка.** Понадобятся интернет и настройки Yandex SpeechKit:
 
-Данные PostgreSQL и MinIO сохраняются в Docker volumes. Полная очистка: `docker compose down -v`.
+1. В [консоли Yandex Cloud](https://console.yandex.cloud/) выберите каталог с активным биллингом и скопируйте его ID.
+2. Создайте сервисный аккаунт. Выдайте ему на каталог роль `ai.speechkit-tts.user` и выпустите API-ключ с областью действия `yc.ai.speechKitTts.execute`. Сохраните секретное значение ключа. [Аутентификация в SpeechKit](https://yandex.cloud/ru/docs/speechkit/concepts/auth).
+3. Скопируйте `.env.example` в `.env` **в той же папке, где лежит `docker-compose.yml`**. В PowerShell используйте `Copy-Item .env.example .env`, в macOS или Linux — `cp .env.example .env`. Откройте `.env` в текстовом редакторе. На Windows проверьте, что имя файла не стало `.env.txt`.
+4. Укажите данные каталога и ключ. Файл `.env` хранится на компьютере, где работает сервер, и исключён из Git. SpeechKit получает извлечённый текст PDF для синтеза речи.
 
-По умолчанию в Compose задано **`TTS_PROVIDER=mock`** — озвучка без ключей Yandex Cloud. Для реального TTS укажите в `server/.env`:
-
-```env
+```dotenv
 TTS_PROVIDER=yandex
-YANDEX_API_KEY=...
-YANDEX_FOLDER_ID=...
+YANDEX_API_KEY=значение_вашего_API_ключа
+YANDEX_FOLDER_ID=ID_вашего_каталога
+YANDEX_VOICE=filipp
 ```
 
-Просмотр логов:
+### 3. Запустите приложение и проверьте звук
 
-```bash
-docker compose logs -f api worker client
+Выполните команду в папке проекта. При первом запуске Docker скачивает образы и модель обработки текста, поэтому сборка может занять несколько минут.
+
+```text
+docker compose up -d --build --wait --wait-timeout 180
 ```
+
+1. Откройте [приложение](http://localhost:5173). Компоненты запускаются вместе, включая API, воркер и хранилище.
+2. Нажмите **Загрузить PDF**. Для первой проверки выберите короткий PDF с выделяемым русским текстом.
+3. Дождитесь окончания обработки, откройте книгу из библиотеки и нажмите **Воспроизвести**. В режиме `yandex` должны быть слышны слова. Режим `mock` позволяет проверить плеер и подсветку.
+
+Если вы включили SpeechKit после первого запуска, выполните `docker compose up -d`, чтобы Compose применил настройки, затем загрузите PDF заново. MP3, созданный в режиме `mock`, останется беззвучным.
+
+### Если что-то пошло не так
+
+| Что видно | Что проверить |
+|---|---|
+| Docker сообщает, что не может подключиться | Запустите Docker Desktop или Docker Engine и повторите `docker info`. |
+| Docker сообщает, что порт уже занят | Закройте свою копию приложения или другую программу, занявшую указанный порт, и повторите запуск. |
+| Страница показывает демо-данные | Откройте [проверку API](http://localhost:8000/health). Ожидаемый ответ — `{"status":"ok"}`. Проверьте `docker compose ps -a` и `docker compose logs --tail=100 api worker client`. Завершение `minio-init` с кодом 0 ожидаемо. |
+| Подсветка идёт, а звука нет | Проверьте `TTS_PROVIDER` в корневом `.env`, обновите контейнеры через `docker compose up -d` и загрузите новый PDF. |
+| Обработка завершилась ошибкой SpeechKit | Проверьте ID каталога, область действия ключа и роль сервисного аккаунта. Серверу требуется HTTPS-доступ к `tts.api.cloud.yandex.net`. Для диагностики используйте `docker compose logs --tail=100 worker`. |
+
+Документация API доступна по адресу [localhost:8000/docs](http://localhost:8000/docs). Остановка приложения с сохранением библиотеки: `docker compose down`. Для повторного запуска: `docker compose up -d`.
 
 ---
 
 ## Локальная разработка
 
-Удобно, когда Docker Desktop недоступен или нужен hot-reload фронта.
+Вариант для разработки с горячей перезагрузкой. Для инфраструктуры по-прежнему нужен Docker.
 
 ### 1. Инфраструктура (Docker)
 
@@ -257,7 +278,7 @@ npm run lint
 | `YANDEX_API_KEY`, `YANDEX_FOLDER_ID`, `YANDEX_VOICE` | Yandex SpeechKit |
 | `DEMO_USER_ID` | UUID демо-пользователя (MVP без авторизации) |
 
-В Docker Compose часть переменных переопределяется для сервисов `api` и `worker` (хосты `postgres`, `redis`, `minio` внутри сети Compose).
+При запуске через Docker Compose задавайте режим озвучки в корневом `.env` (шаблон [`.env.example`](.env.example)). Внутри сети Compose серверы доступны по именам `postgres`, `redis`, `minio`.
 
 ---
 
@@ -311,7 +332,7 @@ npm run lint
 - **Output:** `dist`
 - **Environment:** `VITE_API_BASE_URL=https://ваш-api.example.com`
 
-Файл [`client/vercel.json`](client/vercel.json) настроен для SPA (React Router).
+Для прямого открытия маршрутов React Router настройте в Vercel переписывание маршрутов на `index.html`. Для загрузки PDF и озвучки нужны доступные из браузера HTTPS-адреса API и аудиофайлов. Сам ключ SpeechKit хранится на стороне воркера.
 
 ### Бэкенд
 
