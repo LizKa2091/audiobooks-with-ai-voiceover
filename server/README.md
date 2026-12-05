@@ -25,11 +25,12 @@ ingest (S3 upload) → ocr (pypdf / Tesseract) → cleanup → structure (spaCy)
 
 ```bash
 # из корня репозитория
-cp server/.env.example server/.env   # опционально
-docker compose up -d --build
+docker compose up -d --build --wait --wait-timeout 180
 ```
 
 Поднимаются: Postgres, Redis, MinIO, **api**, **worker**, **client** (nginx на http://localhost:5173).
+
+Для озвучки через SpeechKit настройте корневой `.env` перед запуском. Пошаговая инструкция приведена в [основном README](../README.md#быстрый-старт-docker).
 
 ### Локально (только инфра в Docker)
 
