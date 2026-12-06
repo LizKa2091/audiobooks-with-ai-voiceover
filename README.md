@@ -131,8 +131,6 @@ audiobooks-with-ai-voiceover/
 
 ## Быстрый старт (Docker)
 
-Если команда уже развернула клиент и сервер и включила SpeechKit, откройте выданную ссылку и загрузите PDF. Docker и ключ Yandex Cloud нужны только тому, кто разворачивает приложение.
-
 ### 1. Установите Docker и скачайте проект
 
 - **Windows и macOS:** установите [Docker Desktop](https://www.docker.com/products/docker-desktop/), запустите его и дождитесь запуска Docker Engine. На Windows используйте Linux-контейнеры через WSL 2. Если Docker Desktop не запускается, сверьте версию Windows и настройки виртуализации с [инструкцией по установке для Windows](https://docs.docker.com/desktop/setup/install/windows-install/).
@@ -164,7 +162,7 @@ YANDEX_FOLDER_ID=ID_вашего_каталога
 YANDEX_VOICE=filipp
 ```
 
-### 3. Запустите приложение и проверьте звук
+### 3. Запустите приложение
 
 Выполните команду в папке проекта. При первом запуске Docker скачивает образы и модель обработки текста, поэтому сборка может занять несколько минут.
 
