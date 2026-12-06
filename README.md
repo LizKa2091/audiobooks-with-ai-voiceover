@@ -7,7 +7,7 @@
 | Пакет | Статус | Описание |
 |-------|--------|----------|
 | [`client/`](client/) | MVP (покрыт тестами) | React + Vite, веб-интерфейс |
-| [`server/`](server/) | MVP | FastAPI, обработка PDF, TTS, API (планируется)|
+| [`server/`](server/) | MVP | FastAPI, обработка PDF, TTS, API |
 
 ---
 
