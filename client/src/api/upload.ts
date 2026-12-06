@@ -24,6 +24,8 @@ type JobStatusResponse = {
   error?: string | null
 }
 
+class BookProcessingError extends Error {}
+
 const STEP_TO_UI_INDEX: Record<string, number> = {
   ingest: 0,
   ocr: 1,
@@ -54,7 +56,7 @@ async function pollBookUntilReady(
 
     if (status.status === 'ready' || status.step === 'done') return
     if (status.status === 'failed' || status.step === 'failed') {
-      throw new Error(status.error ?? 'Обработка завершилась с ошибкой')
+      throw new BookProcessingError(status.error ?? 'Обработка завершилась с ошибкой')
     }
   }
 }
@@ -102,10 +104,7 @@ export async function runUploadPipeline(
   try {
     return await runUploadPipelineApi(file, onBeginStep)
   } catch (err) {
-    if (
-      err instanceof Error &&
-      /обработк|failed/i.test(err.message)
-    ) {
+    if (err instanceof BookProcessingError) {
       throw err
     }
     enableMockDataMode()
