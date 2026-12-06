@@ -19,6 +19,7 @@
 - [Технологии](#технологии)
 - [Быстрый старт (Docker)](#быстрый-старт-docker)
 - [Локальная разработка](#локальная-разработка)
+- [Юнит-тесты](#юнит-тесты)
 - [Переменные окружения](#переменные-окружения)
 - [API](#api)
 - [Фронтенд и режим демо-данных](#фронтенд-и-режим-демо-данных)
@@ -252,6 +253,49 @@ npm run dev
 npm run build
 npm run lint
 ```
+
+---
+
+## Юнит-тесты
+
+Запускайте команды клиента и сервера из соответствующих папок. Для этих тестов не нужны Docker, база данных, Redis, модель spaCy или ключ SpeechKit.
+
+**Клиент (Node.js 22 начиная с 22.12 или Node.js 24):**
+
+```bash
+cd client
+npm ci
+npm test
+```
+
+**Сервер (Python 3.12):**
+
+```bash
+cd server
+python -m venv .venv
+# macOS / Linux
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m unittest discover -s tests -v
+```
+
+В PowerShell после создания окружения запустите:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+На клиенте проверяются сортировка библиотеки, подсветка по таймкодам и обработка загрузки PDF. На сервере — извлечение и очистка текста, построение таймкодов и взаимодействие со SpeechKit. Внешние вызовы в юнит-тестах заменены заглушками.
+
+### Результаты контрольного запуска
+
+**Клиент — 18 тестов успешно.**
+
+![Вывод Vitest: 18 тестов прошли](docs/test-results/client-unit-tests.png)
+
+**Сервер — 13 тестов успешно.**
+
+![Вывод unittest: Ran 13 tests, OK](docs/test-results/server-unit-tests.png)
 
 ---
 
